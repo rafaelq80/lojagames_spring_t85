@@ -9,6 +9,7 @@ import javax.crypto.SecretKey;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
+import io.github.cdimascio.dotenv.Dotenv;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -17,14 +18,17 @@ import io.jsonwebtoken.security.Keys;
 @Component
 public class JwtService {
 
-    private String secret = "5367566B59703373367639792F423F4528482B4D6251655468576D5A71347437";
+	private static final Dotenv dotenv = Dotenv.load();
+	
+    private static final String SECRET = dotenv.get("JWT_SECRET");
+
     private Duration expiration = Duration.ofMinutes(60);
     
     private SecretKey signingKey;
         
     private SecretKey getSigningKey() {
         if (signingKey == null) {
-            byte[] keyBytes = Decoders.BASE64.decode(secret);
+            byte[] keyBytes = Decoders.BASE64.decode(SECRET);
             signingKey = Keys.hmacShaKeyFor(keyBytes);
         }
         return signingKey;
