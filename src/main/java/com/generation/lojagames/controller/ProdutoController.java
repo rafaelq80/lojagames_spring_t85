@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -17,86 +18,81 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.generation.lojagames.model.Produto;
-import com.generation.lojagames.repository.CategoriaRepository;
-import com.generation.lojagames.repository.ProdutoRepository;
+import com.generation.lojagames.service.ProdutoService;
 
 import jakarta.validation.Valid;
 
-@RestController	
+@RestController
 @RequestMapping("/produtos")
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 public class ProdutoController {
-	
+
 	@Autowired
-	private ProdutoRepository produtoRepository;
-	
-	@Autowired
-	private CategoriaRepository categoriaRepository;
+	private ProdutoService produtoService;
 
 	@GetMapping
-	public ResponseEntity<List<Produto>> getAll(){
-		return ResponseEntity.ok(produtoRepository.findAll());
+	public ResponseEntity<List<Produto>> getAll() {
+		return ResponseEntity.ok(produtoService.getAll());
 	}
-	
+
 	@GetMapping("/{id}")
-	public ResponseEntity<Produto> getById(@PathVariable Long id){
-		return produtoRepository.findById(id)
-			.map(resposta -> ResponseEntity.ok(resposta))
-			.orElse(ResponseEntity.notFound().build());
+	public ResponseEntity<Produto> getById(@PathVariable Long id) {
+		return produtoService.getById(id).map(resposta -> ResponseEntity.ok(resposta))
+				.orElse(ResponseEntity.notFound().build());
 	}
-	
+
 	@GetMapping("/nome/{nome}")
-	public ResponseEntity<List<Produto>> getByNome(@PathVariable String nome){
-		return ResponseEntity.ok(produtoRepository.findAllByNomeContainingIgnoreCase(nome));
-	}	
-	
+	public ResponseEntity<List<Produto>> getByNome(@PathVariable String nome) {
+		return ResponseEntity.ok(produtoService.getByNome(nome));
+	}
+
 	@PostMapping
-	public ResponseEntity<Produto> postProduto(@Valid @RequestBody Produto produto){
-		
-		produto.setId(null);
-		
-		return categoriaRepository.findById(produto.getCategoria().getId())
-				.map(resposta -> ResponseEntity.status(HttpStatus.CREATED).body(produtoRepository.save(produto)))
+	public ResponseEntity<Produto> postProduto(@Valid @RequestBody Produto produto) {
+
+		return produtoService.postProduto(produto)
+				.map(resposta -> ResponseEntity.status(HttpStatus.CREATED).body(resposta))
 				.orElse(ResponseEntity.badRequest().build());
 	}
-	
+
 	@PutMapping
 	public ResponseEntity<Produto> putProduto(@Valid @RequestBody Produto produto) {
-					
-		if (produtoRepository.existsById(produto.getId())){
 
-			return categoriaRepository.findById(produto.getCategoria().getId())
-					.map(resposta -> ResponseEntity.status(HttpStatus.OK).body(produtoRepository.save(produto)))
-					.orElse(ResponseEntity.badRequest().build());
-		}		
-		
-		return ResponseEntity.notFound().build();
+		return produtoService.putProduto(produto)
+				.map(resposta -> ResponseEntity.status(HttpStatus.OK).body(resposta))
+				.orElse(ResponseEntity.notFound().build());
 
 	}
 
 	@DeleteMapping("/{id}")
 	public ResponseEntity<?> deleteProduto(@PathVariable Long id) {
-		
-		return produtoRepository.findById(id)
-				.map(resposta -> {
-					produtoRepository.deleteById(id);
-					return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-				})
+
+		if (produtoService.deleteProduto(id)) {
+			return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+		}
+
+		return ResponseEntity.notFound().build();
+	}
+
+	// Consulta pelo preço maior do que o preço digitado em ordem crescente
+
+	@GetMapping("/preco_maior/{preco}")
+	public ResponseEntity<List<Produto>> getAllPrecoMaiorQue(@PathVariable BigDecimal preco) {
+		return ResponseEntity.ok(produtoService.getAllPrecoMaiorQue(preco));
+	}
+
+	// Consulta pelo preço menor do que o preço digitado em ordem decrescente
+
+	@GetMapping("/preco_menor/{preco}")
+	public ResponseEntity<List<Produto>> getAllPrecoMenorQue(@PathVariable BigDecimal preco) {
+		return ResponseEntity.ok(produtoService.getAllPrecoMenorQue(preco));
+	}
+
+	// Soma 1 no total de curtidas do produto e persiste no banco de dados
+
+	@PatchMapping("/curtir/{id}")
+	public ResponseEntity<Produto> curtirProduto(@PathVariable Long id) {
+		return produtoService.curtir(id).map(resposta -> ResponseEntity.status(HttpStatus.OK).body(resposta))
 				.orElse(ResponseEntity.notFound().build());
 	}
 
-	// Consulta pelo preço maior do que o preço digitado emm ordem crescente
-	
-	@GetMapping("/preco_maior/{preco}")
-	public ResponseEntity<List<Produto>> getAllPrecoMaiorQue(@PathVariable BigDecimal preco){ 
-		return ResponseEntity.ok(produtoRepository.findAllByPrecoGreaterThanOrderByPreco(preco));
-	}
-	
-	// Consulta pelo preço menor do que o preço digitado em ordem decrescente
-	
-	@GetMapping("/preco_menor/{preco}")
-	public ResponseEntity<List<Produto>> getAllPrecoMenorQue(@PathVariable BigDecimal preco){ 
-		return ResponseEntity.ok(produtoRepository.findAllByPrecoLessThanOrderByPrecoDesc(preco));
-	}
-	
 }

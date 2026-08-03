@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.generation.lojagames.model.Categoria;
-import com.generation.lojagames.repository.CategoriaRepository;
+import com.generation.lojagames.service.CategoriaService;
 
 import jakarta.validation.Valid;
 
@@ -24,55 +24,57 @@ import jakarta.validation.Valid;
 @RequestMapping("/categorias")
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 public class CategoriaController {
-	
-	@Autowired
-	private CategoriaRepository categoriaRepository;
-	
-	@GetMapping
-	private ResponseEntity<List<Categoria>> getAll(){
-		
-		return ResponseEntity.ok(categoriaRepository.findAll());
-	}
-	
-	@GetMapping("/{id}")
-	public ResponseEntity<Categoria> getById(@PathVariable Long id){
-		
-		return categoriaRepository.findById(id)
-			.map(resposta -> ResponseEntity.ok(resposta))
-			.orElse(ResponseEntity.notFound().build());
-	}
-	
-	@GetMapping("/tipo/{tipo}")
-	public ResponseEntity<List<Categoria>> getByTipo(@PathVariable String tipo){
-		
-		return ResponseEntity.ok(categoriaRepository.findAllByTipoContainingIgnoreCase(tipo));	
-	}
-	
-	@PostMapping
-	public ResponseEntity<Categoria> postCategoria(@Valid @RequestBody Categoria categoria){
-		
-		categoria.setId(null);
-		return ResponseEntity.status(HttpStatus.CREATED).body(categoriaRepository.save(categoria));
-	}
-	
-	@PutMapping
-	public ResponseEntity<Categoria> putCategoria(@Valid @RequestBody Categoria categoria) {
-					
-		return categoriaRepository.findById(categoria.getId())
-				.map(resposta -> ResponseEntity.ok().body(categoriaRepository.save(categoria)))
-				.orElse(ResponseEntity.notFound().build());
 
-	}
+    @Autowired
+    private CategoriaService categoriaService;
 
-	@DeleteMapping("/{id}")
-	public ResponseEntity<?> deleteCategoria(@PathVariable Long id) {
-		
-		return categoriaRepository.findById(id)
-				.map(resposta -> {
-					categoriaRepository.deleteById(id);
-					return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-				})
-				.orElse(ResponseEntity.notFound().build());
-	}
+    @GetMapping
+    public ResponseEntity<List<Categoria>> getAll() {
+
+        return ResponseEntity.ok(categoriaService.getAll());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Categoria> getById(@PathVariable Long id) {
+
+        return categoriaService.getById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/tipo/{tipo}")
+    public ResponseEntity<List<Categoria>> getByTipo(
+            @PathVariable String tipo) {
+
+        return ResponseEntity.ok(categoriaService.getByTipo(tipo));
+    }
+
+    @PostMapping
+    public ResponseEntity<Categoria> postCategoria(
+            @Valid @RequestBody Categoria categoria) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(categoriaService.create(categoria));
+    }
+
+    @PutMapping
+    public ResponseEntity<Categoria> putCategoria(
+            @Valid @RequestBody Categoria categoria) {
+
+        return categoriaService.update(categoria)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCategoria(
+            @PathVariable Long id) {
+
+        if (categoriaService.delete(id)) {
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.notFound().build();
+    }
 
 }

@@ -40,6 +40,9 @@ public class Produto {
 	@Column(length = 500)
 	private String foto;
 
+	@Column(nullable = false)
+	private Long curtidas = 0L;
+	
 	@ManyToOne
 	@JsonIgnoreProperties("produto")
 	private Categoria categoria;
@@ -76,6 +79,14 @@ public class Produto {
 		this.foto = foto;
 	}
 
+	public Long getCurtidas() {
+	    return curtidas;
+	}
+
+	public void setCurtidas(Long curtidas) {
+	    this.curtidas = curtidas;
+	}
+	
 	public Categoria getCategoria() {
 		return categoria;
 	}
