@@ -36,7 +36,7 @@ public class Produto {
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal preco;
 
-	@Size(max = 500, message = "A URL da foto deve ter no máximo 5000 caracteres")
+	@Size(max = 500, message = "A URL da foto deve ter no máximo 500 caracteres")
 	@Column(length = 500)
 	private String foto;
 
